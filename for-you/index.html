@@ -442,7 +442,7 @@ function updateLayout() {
   cy=H*(small?.487:.46);
   scale=baseSize*zoom;
   $('caption').style.left=(cx-W*.5)+'px';
-  const textY=small?min(.84*H,cy+baseSize*.83+max(15,H*.028)):.905*H;
+  const textY=small?min((H<650?.87:.84)*H,cy+baseSize*.83+max(15,H*.028)):.905*H;
   $('caption').style.top=(textY-($('subtitle').offsetHeight>H*.047?H*.022:0))+'px';
 }
 function cameraPoint(x,y,z,angle=yaw) {
@@ -1560,8 +1560,22 @@ function showPhoto(idx){
 }
 on('prevPhoto',()=>showPhoto(viewIndex-1));on('nextPhoto',()=>showPhoto(viewIndex+1));
 on('closeViewer',()=>$('viewer').close());
+// 快速划过照片后，手机浏览器有时会省略紧接着的鼠标点击事件。
+for(const button of $('viewer').querySelectorAll('button')){
+  button.addEventListener('touchend',e=>{
+    const finger=e.changedTouches[0];
+    if(!e.cancelable || e.touches.length || !button.contains(document.elementFromPoint(finger.clientX,finger.clientY)))return;
+    e.preventDefault();
+    button.click();
+  },{passive:false});
+}
 $('largePhoto').ontouchstart=e=>swipeStart=e.touches[0].clientX;
-$('largePhoto').ontouchend=e=>{const dx=e.changedTouches[0].clientX-swipeStart;if(abs(dx)>36)showPhoto(viewIndex-Math.sign(dx));};
+$('largePhoto').ontouchend=e=>{
+  const dx=e.changedTouches[0].clientX-swipeStart;
+  if(abs(dx)<=36)return;
+  if(e.cancelable)e.preventDefault();
+  showPhoto(viewIndex-Math.sign(dx));
+};
 function renderPhotos(){
   $('numPics').textContent=settings.pics.length+' / 12';
   $('pickPhotos').disabled=settings.pics.length>=12;$('showPhotos').disabled=!settings.pics.length;
